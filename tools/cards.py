@@ -13,15 +13,33 @@ CARDS = ROOT / "assets" / "cards"
 README = ROOT / "README.md"
 OWNER = "https://github.com/mskvarc"
 
-# GitHub's profile column is 846 px wide on a desktop: three cards and two gaps of about 9 px.
-WIDTH, HEIGHT = 274, 144
+# A card stretches to the width the README gives it. HEIGHT includes GAP, the space to the next row.
+# A card loaded with #gap leaves GAP free on its right too, for the space to its neighbour.
+HEIGHT, GAP = 148, 4
 FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif"
 MONO = "ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace"
 
 THEMES = {
-    "light": dict(card="#f5f9ff", border="#c9dbf2", tile="#1769d5", name="#0b2447", text="#475a76", standard="#1259b8"),
-    "dark": dict(card="#0d1c36", border="#234575", tile="#1769d5", name="#eaf2ff", text="#a5b8d6", standard="#77b1f8"),
+    "light": "--card:#f5f9ff;--border:#c9dbf2;--name:#0b2447;--text:#475a76;--standard:#1259b8",
+    "dark": "--card:#0d1c36;--border:#234575;--name:#eaf2ff;--text:#a5b8d6;--standard:#77b1f8",
 }
+
+# For a reader who forces a theme, GitHub's script replaces the whole media rule of every <source>
+# that says "prefers-color-scheme: dark", and the widths would go with it. It doesn't recognise the
+# rule without the space, so these cards follow the system theme. A @media rule inside the SVG is no
+# way out: Safari then picks a theme per card at random.
+DARK = "(prefers-color-scheme:dark)"
+
+# Widths follow GitHub's profile column. It is 846 px from a 1280 px window up, and it drops from
+# 685 px to 398 px at 768 px, where the sidebar appears. Each layout has its windows and the width of
+# the first, second and third card of a group, then the positions that leave a gap on their right.
+# In two columns the third card is as wide as the first, which it stands under. A space of about
+# 4 px stands between two cards, so a row adds up to a little less than 100%. ONE comes first: it is
+# the layout to end up with if GitHub's script ever does take the media rules away.
+ONE = ["(max-width: 639px)", "(min-width: 768px) and (max-width: 919px)"], ("100%", "100%", "100%"), ()
+TWO = ["(min-width: 920px)", "(min-width: 640px) and (max-width: 767px)"], ("49.8%", "49.1%", "49.8%"), (0, 2)
+THREE = ["(min-width: 1280px)"], ("33%", "33%", "32.5%"), (0, 1)
+LAYOUTS = (ONE, THREE, TWO)
 
 # name, icon, description (three lines at most, about 110 characters), standards
 GROUPS = {
@@ -48,29 +66,42 @@ GROUPS = {
 }
 
 
-def card(name, icon, description, standard, theme):
+def card(name, icon, description, standard, colours):
     paths = "".join(re.findall(r"<path[^>]*/>", (ICONS / f"{icon}.svg").read_text()))
-    # The browser wraps the text, so it fills the card in whatever font the reader has.
     # Tokens such as NGSI-LD and example.org/café stay in one piece.
-    body = re.sub(r"\S*[-/:]\S*", lambda m: f'<span style="white-space:nowrap">{m[0]}</span>', escape(description))
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" font-family="{FONT}">
-<rect x=".5" y=".5" width="{WIDTH - 1}" height="{HEIGHT - 1}" rx="9.5" fill="{theme['card']}" stroke="{theme['border']}"/>
-<rect x="14" y="14" width="32" height="32" rx="8" fill="{theme['tile']}"/>
-<g transform="translate(20 20) scale(.8333)" fill="none" stroke="#fff" stroke-width="1.6">{paths}</g>
-<text x="56" y="35" font-family="{MONO}" font-size="15" font-weight="600" fill="{theme['name']}">{escape(name)}</text>
-<foreignObject x="14" y="54" width="{WIDTH - 28}" height="56"><div xmlns="http://www.w3.org/1999/xhtml" style="font-size:13px;line-height:18px;text-wrap:pretty;color:{theme['text']}">{body}</div></foreignObject>
-<text x="14" y="{HEIGHT - 16}" font-size="11.5" font-weight="600" fill="{theme['standard']}">{escape(standard)}</text>
+    body = re.sub(r"\S*[-/:]\S*", lambda m: f"<span>{m[0]}</span>", escape(description))
+    # Firefox lays a stretching SVG out in device pixels, so a px length halves on a Retina screen.
+    # --u is one pixel of the card's height as the browser counts it, and every length is made of it.
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+<style>
+.card {{ {colours}; --u: calc(100vh / {HEIGHT}); box-sizing: border-box; height: calc({HEIGHT - GAP} * var(--u)); padding: calc(13 * var(--u)); border: calc(1 * var(--u)) solid var(--border); border-radius: calc(10 * var(--u)); background: var(--card); color: var(--text); font: calc(13 * var(--u))/calc(18 * var(--u)) {FONT} }}
+.card:target {{ margin-right: calc({GAP} * var(--u)) }}
+@media (max-aspect-ratio: 265/{HEIGHT}) {{ .card {{ font-size: calc(12 * var(--u)) }} }}
+.head {{ display: flex; align-items: center; height: calc(32 * var(--u)); margin-bottom: calc(8 * var(--u)); color: var(--name); font: 600 calc(15 * var(--u)) {MONO} }}
+.head svg {{ width: calc(20 * var(--u)); height: calc(20 * var(--u)); margin-right: calc(10 * var(--u)); padding: calc(6 * var(--u)); border-radius: calc(8 * var(--u)); background: #1769d5; fill: none; stroke: #fff; stroke-width: 1.6 }}
+.body {{ height: calc(54 * var(--u)); margin-bottom: calc(6 * var(--u)) }}
+.body span {{ white-space: nowrap }}
+.standard {{ color: var(--standard); font-size: calc(11.5 * var(--u)); font-weight: 600 }}
+</style>
+<foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" class="card" id="gap"><div class="head"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{paths}</svg>{escape(name)}</div><div class="body">{body}</div><div class="standard">{escape(standard)}</div></div></foreignObject>
 </svg>
 """
 
 
-def markup(name, description, standard):
+def markup(position, name, description, standard):
+    image = f"assets/cards/{name}"
     alt = escape(f"{name}. {description}. {standard}")
+    sources = "".join(
+        f'<source media="{", ".join(window + condition for window in windows)}"'
+        f' srcset="{image}-{theme}.svg{"#gap" if position in gaps else ""}" width="{widths[position]}" height="{HEIGHT}">'
+        for theme, condition in (("dark", f" and {DARK}"), ("light", ""))
+        for windows, widths, gaps in LAYOUTS
+    )
     # One line: whitespace inside the link would be drawn as an underlined space.
     return (
         f'<a href="{OWNER}/{name}"><picture>'
-        f'<source media="(prefers-color-scheme: dark)" srcset="assets/cards/{name}-dark.svg">'
-        f'<img src="assets/cards/{name}-light.svg" width="{WIDTH}" alt="{alt}">'
+        f'{sources}'
+        f'<img src="{image}-light.svg" width="100%" height="{HEIGHT}" alt="{alt}">'
         f"</picture></a>"
     )
 
@@ -82,7 +113,9 @@ def main():
         for name, icon, description, standard in crates:
             for theme, colours in THEMES.items():
                 (CARDS / f"{name}-{theme}.svg").write_text(card(name, icon, description, standard, colours))
-        cards = "&nbsp;\n".join(markup(name, description, standard) for name, _, description, standard in crates)
+        cards = "\n".join(
+            markup(position, name, description, standard) for position, (name, _, description, standard) in enumerate(crates)
+        )
         blocks.append(f"**{title}**\n\n<p>\n{cards}\n</p>")
 
     start, end = "<!-- cards -->", "<!-- /cards -->"

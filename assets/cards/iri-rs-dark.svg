@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="274" height="144" viewBox="0 0 274 144" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif">
+<rect x=".5" y=".5" width="273" height="143" rx="9.5" fill="#0d1c36" stroke="#234575"/>
+<rect x="14" y="14" width="32" height="32" rx="8" fill="#1769d5"/>
+<g transform="translate(20 20) scale(.8333)" fill="none" stroke="#fff" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244"/></g>
+<text x="56" y="35" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" font-weight="600" fill="#eaf2ff">iri-rs</text>
+<foreignObject x="14" y="54" width="246" height="56"><div xmlns="http://www.w3.org/1999/xhtml" style="font-size:13px;line-height:18px;text-wrap:pretty;color:#a5b8d6">Parse, resolve and compare URIs, and IRIs with characters beyond ASCII, as in <span style="white-space:nowrap">example.org/café</span></div></foreignObject>
+<text x="14" y="128" font-size="11.5" font-weight="600" fill="#77b1f8">RFC 3986 · RFC 3987</text>
+</svg>
